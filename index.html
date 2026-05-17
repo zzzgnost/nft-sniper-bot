@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NFT Sniper Bot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#0a0a0f;--surface:#12121a;--surface2:#1c1c28;--border:#2a2a3d;
+    --green:#00ff9d;--amber:#ffb300;--red:#ff4d6d;--blue:#4d9fff;--purple:#a259ff;
+    --text:#e8e8f0;--muted:#6b6b8a;--font:'Syne',sans-serif;--mono:'Space Mono',monospace;
+  }
+  html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--font)}
+  .root{display:grid;grid-template-rows:auto 1fr;height:100vh}
+  .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 20px;display:flex;align-items:center;justify-content:space-between}
+  .logo{font-size:18px;font-weight:800;letter-spacing:-0.5px}
+  .logo span{color:var(--green)}
+  .status-row{display:flex;align-items:center;gap:16px}
+  .pulse-dot{width:8px;height:8px;border-radius:50%;background:var(--green);animation:pulse 1.5s infinite}
+  @keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(0,255,157,0.4)}50%{opacity:.7;box-shadow:0 0 0 6px rgba(0,255,157,0)}}
+  .live-label{font-size:12px;color:var(--green);font-family:var(--mono);letter-spacing:1px}
+  .block-counter{font-family:var(--mono);font-size:12px;background:var(--surface2);border:1px solid var(--border);padding:6px 14px;border-radius:4px;color:var(--text)}
+  .main{display:grid;grid-template-columns:1fr 340px;overflow:hidden}
+  .feed-panel{border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+  .panel-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+  .panel-title{font-size:13px;font-weight:600;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase}
+  .filter-row{display:flex;gap:8px}
+  .filt-btn{font-family:var(--mono);font-size:11px;padding:4px 10px;border-radius:4px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;transition:.15s}
+  .filt-btn.active{border-color:var(--green);color:var(--green);background:rgba(0,255,157,0.06)}
+  .filt-btn:hover{border-color:var(--text);color:var(--text)}
+  .feed-list{flex:1;overflow-y:auto}
+  .feed-list::-webkit-scrollbar{width:3px}
+  .feed-list::-webkit-scrollbar-thumb{background:var(--border)}
+  .nft-row{padding:14px 20px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .12s;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start}
+  .nft-row:hover{background:var(--surface2)}
+  .nft-row.selected{background:rgba(162,89,255,0.08);border-left:2px solid var(--purple)}
+  .nft-icon{width:36px;height:36px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+  .nft-name{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nft-sub{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:3px}
+  .nft-time{font-family:var(--mono);font-size:11px;color:var(--muted)}
+  .badge{font-size:10px;padding:2px 7px;border-radius:3px;font-family:var(--mono);font-weight:700;margin-top:5px;display:inline-block;letter-spacing:.5px}
+  .badge-new{background:rgba(0,255,157,0.12);color:var(--green);border:1px solid rgba(0,255,157,0.3)}
+  .badge-hot{background:rgba(255,179,0,0.12);color:var(--amber);border:1px solid rgba(255,179,0,0.3)}
+  .badge-watch{background:rgba(77,159,255,0.12);color:var(--blue);border:1px solid rgba(77,159,255,0.3)}
+  .right-panel{display:flex;flex-direction:column;background:var(--surface);overflow-y:auto}
+  .right-panel::-webkit-scrollbar{width:3px}
+  .right-panel::-webkit-scrollbar-thumb{background:var(--border)}
+  .detail-top{padding:20px;border-bottom:1px solid var(--border)}
+  .detail-name{font-size:22px;font-weight:800;line-height:1.2;margin-bottom:4px}
+  .detail-addr{font-family:var(--mono);font-size:11px;color:var(--muted);word-break:break-all;cursor:pointer}
+  .detail-addr:hover{color:var(--blue)}
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0}
+  .stat-box{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:10px 12px}
+  .stat-label{font-size:11px;color:var(--muted);margin-bottom:4px;font-family:var(--mono)}
+  .stat-val{font-size:18px;font-weight:800;font-family:var(--mono)}
+  .x-section{padding:16px 20px;border-bottom:1px solid var(--border)}
+  .x-header{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+  .x-label{font-size:12px;font-weight:600;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+  .x-result{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px}
+  .x-handle{font-size:16px;font-weight:700;color:var(--blue);margin-bottom:4px}
+  .x-bio{font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:10px}
+  .x-stats{display:flex;gap:16px;font-family:var(--mono);font-size:11px;color:var(--muted);margin-bottom:10px}
+  .x-stats strong{color:var(--text)}
+  .x-btn{width:100%;padding:8px;border-radius:6px;font-family:var(--mono);font-size:12px;font-weight:700;cursor:pointer;letter-spacing:1px;transition:.15s;border:none;background:var(--blue);color:#fff}
+  .x-btn:hover{opacity:.85}
+  .x-not-found{text-align:center;padding:12px;color:var(--red);font-size:12px;font-family:var(--mono)}
+  .action-row{padding:16px 20px;display:flex;flex-direction:column;gap:8px}
+  .action-btn{padding:10px 16px;border-radius:6px;font-family:var(--mono);font-size:12px;font-weight:700;cursor:pointer;letter-spacing:1px;transition:.15s;border:1px solid var(--border);background:transparent;color:var(--text);text-align:left;display:flex;align-items:center;gap:8px}
+  .action-btn:hover{background:var(--surface2);border-color:var(--purple)}
+  .action-btn.primary{background:rgba(162,89,255,0.15);border-color:var(--purple);color:var(--purple)}
+  .action-btn.primary:hover{background:rgba(162,89,255,0.25)}
+  .alert-config{padding:16px 20px;border-top:1px solid var(--border)}
+  .config-label{font-size:11px;color:var(--muted);font-family:var(--mono);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px}
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .toggle-label{font-size:13px}
+  .toggle{position:relative;width:36px;height:20px}
+  .toggle input{opacity:0;width:0;height:0}
+  .slider{position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background:var(--surface2);border:1px solid var(--border);border-radius:20px;transition:.2s}
+  .slider:before{position:absolute;content:"";height:14px;width:14px;left:2px;bottom:2px;background:var(--muted);border-radius:50%;transition:.2s}
+  input:checked+.slider{background:rgba(0,255,157,0.2);border-color:var(--green)}
+  input:checked+.slider:before{transform:translateX(16px);background:var(--green)}
+  .toast{position:fixed;top:20px;right:20px;background:var(--surface2);border:1px solid var(--green);border-radius:8px;padding:12px 16px;font-family:var(--mono);font-size:12px;color:var(--green);z-index:999;animation:toast-in .3s ease;max-width:260px}
+  @keyframes toast-in{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
+  .toast-title{font-weight:700;margin-bottom:3px}
+  .toast-sub{color:var(--muted);font-size:11px}
+  .new-flash{animation:flash-row .8s ease}
+  @keyframes flash-row{0%{background:rgba(0,255,157,0.15)}100%{background:transparent}}
+  .empty-placeholder{padding:40px 20px;text-align:center;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="root">
+  <div class="topbar">
+    <div class="logo">NFT <span>SNIPER</span> BOT</div>
+    <div class="status-row">
+      <div class="block-counter">Block: <span id="block-num">22,140,812</span></div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <div class="pulse-dot"></div>
+        <span class="live-label">LIVE</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="feed-panel">
+      <div class="panel-header">
+        <span class="panel-title">New Collections Detected</span>
+        <div class="filter-row">
+          <button class="filt-btn active" onclick="setFilter('all',this)">All</button>
+          <button class="filt-btn" onclick="setFilter('new',this)">New</button>
+          <button class="filt-btn" onclick="setFilter('hot',this)">Hot</button>
+        </div>
+      </div>
+      <div class="feed-list" id="feed-list"></div>
+    </div>
+
+    <div class="right-panel" id="right-panel">
+      <div class="empty-placeholder" style="margin:auto">
+        <div style="font-size:32px;margin-bottom:12px">🎯</div>
+        <div style="font-size:14px;font-weight:600;margin-bottom:6px;color:var(--text)">Select a collection</div>
+        <div style="font-size:12px;font-family:var(--mono)">Click any row to investigate</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const COLLECTIONS = [
+  {id:1,name:"Void Entities",emoji:"👁️",contract:"0x3f4a...b2c9",deployer:"0x8821...fa12",supply:3333,mintPrice:"0.05 ETH",block:22140810,status:"new",score:94,xHandle:"@VoidEntities",xBio:"3333 entities emerging from the void. Mint TBA. Built different.",xFollowers:"14.2K",xFollowing:"312",xDate:"2 days ago",found:true},
+  {id:2,name:"Cyber Foxes",emoji:"🦊",contract:"0x91cc...d44f",deployer:"0x4490...88ab",supply:5000,mintPrice:"0.08 ETH",block:22140791,status:"hot",score:87,xHandle:"@CyberFoxesNFT",xBio:"5000 unique cyber foxes. Community-first. Listed on OpenSea soon.",xFollowers:"31.8K",xFollowing:"480",xDate:"5 days ago",found:true},
+  {id:3,name:"Quantum Cats",emoji:"🐱",contract:"0x77ee...1122",deployer:"0x2233...9900",supply:10000,mintPrice:"FREE",block:22140766,status:"new",score:72,xHandle:null,found:false},
+  {id:4,name:"Sol Monks",emoji:"🧘",contract:"0xaab3...cc77",deployer:"0x5512...3344",supply:888,mintPrice:"0.15 ETH",block:22140744,status:"hot",score:91,xHandle:"@SolMonksNFT",xBio:"888 monks. 888 paths. PFP with utility. WL open.",xFollowers:"8.9K",xFollowing:"201",xDate:"1 day ago",found:true},
+  {id:5,name:"Neon Apes",emoji:"🦧",contract:"0xf33a...0099",deployer:"0x7799...ff00",supply:7777,mintPrice:"0.06 ETH",block:22140720,status:"watch",score:65,xHandle:"@NeonApesDAO",xBio:"Neon Apes DAO — community-driven NFT project.",xFollowers:"4.1K",xFollowing:"890",xDate:"3 days ago",found:true},
+  {id:6,name:"Ghost Protocol",emoji:"👻",contract:"0x2244...bb11",deployer:"0x9900...6677",supply:2222,mintPrice:"0.12 ETH",block:22140699,status:"new",score:88,xHandle:"@GhostProtocol_",xBio:"2222 ghosts. Stealth mint incoming. 0 paid promo.",xFollowers:"22.5K",xFollowing:"142",xDate:"6 hours ago",found:true},
+];
+
+let selectedId=null,filterMode='all',blockNum=22140812,toastTimer=null;
+
+function timeAgo(block){
+  const secs=(blockNum-block)*12;
+  if(secs<60)return`${secs}s ago`;
+  if(secs<3600)return`${Math.floor(secs/60)}m ago`;
+  return`${Math.floor(secs/3600)}h ago`;
+}
+
+function iconBg(s){
+  return s==='hot'?'rgba(255,179,0,0.12)':s==='watch'?'rgba(77,159,255,0.12)':'rgba(0,255,157,0.08)';
+}
+
+function scoreColor(s){
+  return s>=85?'var(--green)':s>=65?'var(--amber)':'var(--red)';
+}
+
+function renderFeed(){
+  const list=document.getElementById('feed-list');
+  const filtered=COLLECTIONS.filter(c=>filterMode==='all'||c.status===filterMode);
+  if(!filtered.length){list.innerHTML='<div style="padding:40px;text-align:center;color:var(--muted);font-family:var(--mono);font-size:12px">No collections match this filter</div>';return}
+  list.innerHTML=filtered.map(c=>`
+    <div class="nft-row${selectedId===c.id?' selected':''}" id="row-${c.id}" onclick="selectCollection(${c.id})">
+      <div class="nft-icon" style="background:${iconBg(c.status)}">${c.emoji}</div>
+      <div>
+        <div class="nft-name">${c.name}</div>
+        <div class="nft-sub">${c.contract} · ${c.supply.toLocaleString()} supply</div>
+      </div>
+      <div style="text-align:right">
+        <div class="nft-time">${timeAgo(c.block)}</div>
+        <div class="badge badge-${c.status==='hot'?'hot':c.status==='watch'?'watch':'new'}">${c.status.toUpperCase()}</div>
+      </div>
+    </div>`).join('');
+}
+
+function setFilter(f,btn){
+  filterMode=f;
+  document.querySelectorAll('.filt-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderFeed();
+}
+
+function selectCollection(id){
+  selectedId=id;
+  renderFeed();
+  const c=COLLECTIONS.find(x=>x.id===id);
+  const xSection=c.found?`
+    <div class="x-result">
+      <div class="x-handle">${c.xHandle}</div>
+      <div class="x-bio">${c.xBio}</div>
+      <div class="x-stats">
+        <span><strong>${c.xFollowers}</strong> followers</span>
+        <span><strong>${c.xFollowing}</strong> following</span>
+        <span>Created ${c.xDate}</span>
+      </div>
+      <button class="x-btn" onclick="window.open('https://x.com/search?q=${encodeURIComponent(c.name)}','_blank')">Open on X ↗</button>
+    </div>`
+    :`<div class="x-not-found">⚠ No X handle found — unverified project</div>`;
+
+  document.getElementById('right-panel').innerHTML=`
+    <div class="detail-top">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <div style="font-size:28px">${c.emoji}</div>
+        <div>
+          <div class="detail-name">${c.name}</div>
+          <div class="badge badge-${c.status==='hot'?'hot':c.status==='watch'?'watch':'new'}" style="margin-top:4px">${c.status.toUpperCase()}</div>
+        </div>
+      </div>
+      <div class="detail-addr" onclick="copyAddr('${c.contract}')" title="Click to copy">${c.contract} 📋</div>
+      <div class="stat-grid">
+        <div class="stat-box"><div class="stat-label">Alpha Score</div><div class="stat-val" style="color:${scoreColor(c.score)}">${c.score}</div></div>
+        <div class="stat-box"><div class="stat-label">Supply</div><div class="stat-val">${c.supply.toLocaleString()}</div></div>
+        <div class="stat-box"><div class="stat-label">Mint Price</div><div class="stat-val" style="color:var(--amber)">${c.mintPrice}</div></div>
+        <div class="stat-box"><div class="stat-label">Deployer</div><div class="stat-val" style="font-size:12px;color:var(--muted)">${c.deployer}</div></div>
+      </div>
+    </div>
+    <div class="x-section">
+      <div class="x-header">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.746l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+        <span class="x-label">X Handle Scan</span>
+      </div>
+      ${xSection}
+    </div>
+    <div class="action-row">
+      <button class="action-btn primary" onclick="setAlert(${c.id})">🔔 Set Alert for this Collection</button>
+      <button class="action-btn" onclick="window.open('https://etherscan.io/address/${c.contract}','_blank')">↗ View on Etherscan</button>
+      <button class="action-btn" onclick="window.open('https://opensea.io/collection/${c.name.toLowerCase().replace(/ /g,'-')}','_blank')">↗ Search OpenSea</button>
+    </div>
+    <div class="alert-config">
+      <div class="config-label">Alert Settings</div>
+      <div class="toggle-row"><span class="toggle-label">New collection alert</span><label class="toggle"><input type="checkbox" checked><span class="slider"></span></label></div>
+      <div class="toggle-row"><span class="toggle-label">X handle found alert</span><label class="toggle"><input type="checkbox" checked><span class="slider"></span></label></div>
+      <div class="toggle-row"><span class="toggle-label">Mint live alert</span><label class="toggle"><input type="checkbox"><span class="slider"></span></label></div>
+      <div class="toggle-row"><span class="toggle-label">High score only (>80)</span><label class="toggle"><input type="checkbox" checked><span class="slider"></span></label></div>
+    </div>`;
+}
+
+function setAlert(id){
+  const c=COLLECTIONS.find(x=>x.id===id);
+  showToast('Alert armed',`Watching ${c.name}`);
+}
+
+function copyAddr(addr){
+  navigator.clipboard&&navigator.clipboard.writeText(addr);
+  showToast('Copied!',addr);
+}
+
+function showToast(title,sub){
+  const old=document.querySelector('.toast');
+  if(old)old.remove();
+  if(toastTimer)clearTimeout(toastTimer);
+  const t=document.createElement('div');
+  t.className='toast';
+  t.innerHTML=`<div class="toast-title">✓ ${title}</div><div class="toast-sub">${sub}</div>`;
+  document.body.appendChild(t);
+  toastTimer=setTimeout(()=>t.remove(),3000);
+}
+
+function addNewCollection(){
+  const names=["Dark Ruins","Astral Monks","Pixel Wolves","Chrome Bears","Neon Skulls","Iron Degens","Shadow Punks"];
+  const emojis=["🏛️","🌌","🐺","🐻","💀","⚙️","🌑"];
+  const idx=Math.floor(Math.random()*names.length);
+  const nc={
+    id:Date.now(),name:names[idx],emoji:emojis[idx],
+    contract:`0x${Math.random().toString(16).substr(2,4)}...${Math.random().toString(16).substr(2,4)}`,
+    deployer:`0x${Math.random().toString(16).substr(2,4)}...${Math.random().toString(16).substr(2,4)}`,
+    supply:Math.round(Math.random()*9000+1000),mintPrice:`${(Math.random()*0.2).toFixed(2)} ETH`,
+    block:blockNum,status:'new',score:Math.round(Math.random()*40+50),
+    xHandle:Math.random()>.4?`@${names[idx].replace(' ','')}NFT`:null,
+    xBio:`Fresh drop. Community building. Alpha incoming.`,
+    xFollowers:`${(Math.random()*20+1).toFixed(1)}K`,xFollowing:'200',xDate:'just now',
+    found:Math.random()>.4
+  };
+  COLLECTIONS.unshift(nc);
+  renderFeed();
+  showToast('🚨 New Collection Detected',`${nc.name} deployed at block ${blockNum}`);
+  setTimeout(()=>{const r=document.getElementById(`row-${nc.id}`);if(r)r.classList.add('new-flash')},100);
+  if(Notification.permission==='granted'){
+    new Notification('NFT Sniper Bot',{body:`New collection: ${nc.name}\nBlock: ${blockNum}`,icon:'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"><text y="18" font-size="20">🎯</text></svg>'});
+  }
+}
+
+if(Notification.permission==='default')Notification.requestPermission();
+
+setInterval(()=>{
+  blockNum+=Math.round(Math.random()*3+1);
+  const el=document.getElementById('block-num');
+  if(el)el.textContent=blockNum.toLocaleString();
+  if(Math.random()<0.18)addNewCollection();
+},4000);
+
+renderFeed();
+</script>
+</body>
+</html>
